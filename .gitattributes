@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Built from src/ by build.mjs, so leave it out of diffs and language statistics
+"RC Flight Sim.html" linguist-generated -diff

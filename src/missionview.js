@@ -1,0 +1,58 @@
+// What a mission puts on the ground: tanks, trucks, falling bombs and the paint they leave.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { toon, facet, PAL } from './style.js';
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), MINE = '#e0562a', THEIRS = '#2b8fb5', col = new THREE.Color(), v = new THREE.Vector3();
+const tint = (g, c) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); const n = g.attributes.position.count, a = new Float32Array(n * 3); col.set(c); for (let i = 0; i < n; i++) col.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+const box = (w, h, d, x, y, z, c) => tint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c), wheel = (r, w, x, y, z, c = PAL.ink) => tint(new THREE.CylinderGeometry(r, r, w, 9).rotateZ(Math.PI / 2).translate(x, y, z), c);
+const wedge = (pts, w, c) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(...p))), { depth: w, bevelEnabled: false }).translate(0, 0, -w / 2).rotateY(Math.PI / 2); return tint(g, c); }; // side profile, nose at -z
+const join = l => facet(mergeGeometries(l));
+const shapes = () => ({ // about 3.4 m long, nose towards -z
+  hull: join([wedge([[-1.55, 0.45], [-1.7, 0.75], [-1.45, 1.05], [1.0, 1.05], [1.7, 0.72], [1.45, 0.45]], 1.35, THEIRS), ...[-1, 1].flatMap(s => [box(0.46, 0.5, 3.1, s * 0.9, 0.42, 0, PAL.ink), box(0.54, 0.09, 3.3, s * 0.9, 0.78, 0, '#246f8d'), ...[-1.15, -0.4, 0.4, 1.15].map(z => wheel(0.24, 0.5, s * 0.92, 0.3, z, '#6d6660'))]), box(0.9, 0.06, 0.5, 0, 1.08, 1.05, PAL.ink)]),
+  turret: join([tint(new THREE.CylinderGeometry(0.5, 0.74, 0.48, 8).scale(1, 1, 1.12).translate(0, 1.3, 0.1), THEIRS), tint(new THREE.CylinderGeometry(0.2, 0.22, 0.14, 8).translate(-0.18, 1.6, 0.25), PAL.cream), tint(new THREE.CylinderGeometry(0.075, 0.09, 1.5, 7).rotateX(Math.PI / 2).translate(0, 1.34, -1.2), PAL.ink), tint(new THREE.CylinderGeometry(0.12, 0.12, 0.24, 7).rotateX(Math.PI / 2).translate(0, 1.34, -1.9), PAL.cream)]),
+  truck: join([box(1.35, 0.2, 3.5, 0, 0.55, 0, PAL.ink), box(1.45, 0.95, 0.95, 0, 1.1, -1.2, PAL.mustard), box(1.3, 0.42, 0.1, 0, 1.36, -1.68, '#456a70'), box(1.5, 0.35, 2.3, 0, 0.8, 0.55, '#8f6a2c'), tint(new THREE.CylinderGeometry(0.76, 0.76, 2.25, 10, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).translate(0, 0.98, 0.55), PAL.cream), ...[-1, 1].flatMap(s => [-1.15, 0.35, 1.2].map(z => wheel(0.36, 0.26, s * 0.66, 0.38, z)))]),
+});
+// ---- the island base. y 0 is the ground, each stands on a slab that reaches into the slope. `turn` is the part that follows its aim
+const drum = (r, h, x, y, z, c, n = 12, r2 = r) => tint(new THREE.CylinderGeometry(r2, r, h, n).translate(x, y, z), c), bar = (a, b, r, c) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), g = new THREE.CylinderGeometry(r, r, A.distanceTo(B), 6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize())); return tint(g.translate(...A.lerp(B, 0.5).toArray()), c); };
+const SAND = '#d8c594', CONC = '#c9bfa6', BLUE = THEIRS, DEEP = '#246f8d', bags = (r, n, open) => { const l = []; for (let y = 0; y < 2; y++) for (let i = 0; i < n; i++) { const a = (i + y * 0.5) / n * 6.2832; if (open && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < open) continue; l.push(tint(new THREE.BoxGeometry(6.2832 * r / n * 0.94, 0.36, 0.5).rotateY(Math.PI / 2 - a).translate(Math.cos(a) * r, 0.18 + y * 0.35, Math.sin(a) * r), (i + y) % 2 ? SAND : '#c8b27f')); } return l; };
+const base = {
+  Radar: () => { const dish = tint(new THREE.SphereGeometry(2.1, 14, 5, 0, 6.2832, 0, 0.92).scale(1, 0.62, 1).rotateX(-Math.PI / 2 - 0.35).translate(0, 4.6, 1.15), PAL.cream), ribs = [0, 1, 2].map(i => bar([0, 4.1, 0.3], [Math.sin(i * 2.09) * 1.1, 4.35 + Math.cos(i * 2.09) * 1.1, -0.3], 0.05, PAL.ink)); return [join([box(5, 1.6, 4.4, 0, -0.5, 0, CONC), box(2.6, 1.7, 2.2, 0, 1.1, 0.2, BLUE), box(2.8, 0.18, 2.4, 0, 2, 0.2, DEEP), box(0.7, 1.1, 0.08, 0.5, 0.85, -0.93, PAL.ink), box(1.3, 0.8, 0.9, -1.9, 0.7, 1.2, PAL.mustard), drum(0.3, 1.1, 0, 2.6, 0.2, PAL.ink, 8)]), join([dish, ...ribs, bar([0, 3.4, 0.4], [0, 4.4, 0.6], 0.16, DEEP), bar([0, 4.6, 0.6], [0, 4.9, -1.5], 0.05, PAL.ink), tint(new THREE.SphereGeometry(0.16, 7, 5).translate(0, 4.9, -1.5), MINE)])]; },
+  'Fuel tank': () => [join([box(5.6, 1.6, 5.6, 0, -0.55, 0, CONC), drum(2.2, 2.9, 0, 1.7, 0, PAL.cream, 14), drum(2.24, 0.5, 0, 2.1, 0, BLUE, 14), drum(2.25, 0.35, 0, 3.3, 0, '#d9cdb2', 14, 0.7), drum(0.3, 0.3, 0, 3.6, 0, PAL.ink, 8), ...[0, 1, 2, 3, 4, 5, 6].map(i => box(0.6, 0.05, 0.06, 0, 0.6 + i * 0.4, -2.28, PAL.ink)), box(0.06, 3, 0.06, -0.3, 1.7, -2.26, PAL.ink), box(0.06, 3, 0.06, 0.3, 1.7, -2.26, PAL.ink), bar([2.2, 0.6, 0], [2.9, 0.6, 0], 0.16, MINE), bar([2.75, 0.6, 0], [2.75, 0.2, 2.6], 0.12, '#8c7a68'), drum(0.34, 0.12, 2.5, 0.95, 0, MINE, 8)]), null],
+  'Command post': () => [join([box(7.4, 1.8, 5.8, 0, -0.6, 0, CONC), wedge([[-2.6, 0.3], [-2, 2.1], [2, 2.1], [2.6, 0.3]], 6.4, BLUE), box(6.5, 0.22, 4.2, 0, 2.2, 0, DEEP), box(2.6, 1.1, 2.2, -1.2, 2.8, 0.2, BLUE), box(2.8, 0.18, 2.4, -1.2, 3.4, 0.2, DEEP), box(2.3, 0.4, 0.08, -1.2, 2.9, -0.94, PAL.ink), box(1.1, 1.3, 0.3, 1.6, 0.95, -2.32, PAL.ink), box(1.5, 0.2, 0.7, 1.6, 1.7, -2.4, PAL.cream), bar([2, 2.2, 1], [2, 6.4, 1], 0.07, PAL.ink), box(1.5, 0.85, 0.05, 2.8, 5.9, 1, MINE), bar([0.5, 2.2, 1.4], [0.5, 4.6, 1.4], 0.04, PAL.ink), ...bags(4.6, 26, 0.5).map(g => g.translate(0, 0, 0))]), null],
+  Gun: () => [join([drum(2.4, 1.5, 0, -0.68, 0, CONC, 12), ...bags(2, 14, 0), drum(0.8, 0.5, 0, 0.3, 0, PAL.ink, 8)]), join([drum(0.75, 0.6, 0, 0.9, 0, BLUE, 8, 0.6), box(1.5, 0.95, 0.12, 0, 1.35, -0.5, DEEP), ...[-0.28, 0.28].flatMap(x => [bar([x, 1.3, -0.2], [x, 1.95, -2.2], 0.09, PAL.ink), bar([x, 1.88, -2], [x, 1.98, -2.32], 0.14, PAL.cream)]), box(0.6, 0.4, 0.7, 0, 1.3, 0.35, BLUE)])],
+  Launcher: () => [join([box(3, 0.3, 4.2, 0, 0.75, 0, PAL.ink), box(3.1, 0.95, 1.2, 0, 1.35, -1.5, BLUE), box(2.7, 0.5, 0.1, 0, 1.55, -2.1, '#456a70'), box(3.1, 0.2, 2.7, 0, 1, 0.6, DEEP), ...[-1, 1].flatMap(q => [-1.5, 0.2, 1.4].map(z => wheel(0.5, 0.4, q * 1.35, 0.5, z)))]), join([drum(0.7, 0.4, 0, 1.3, 0.4, PAL.ink, 8), ...[-0.55, 0.55].flatMap(x => [[1.75, 0], [2.3, 0]].map(([y]) => tint(new THREE.BoxGeometry(0.75, 0.45, 2.7).rotateX(0.5).translate(x, y + 0.1, 0.4), DEEP))), ...[-0.55, 0.55].flatMap(x => [1.75, 2.3].map(y => tint(new THREE.ConeGeometry(0.16, 0.5, 7).rotateX(-Math.PI / 2 + 0.5).translate(x, y + 0.8, -0.9), MINE)))])],
+};
+
+// lamps on the island base after dark, as glow.js wants them
+export const baseLights = list => list.filter(c => c.kind && c.kind !== 'launcher').map(c => { const y = c.pos.y - c.tall, k = c.kind; return k === 'gun' ? [c.pos.x + 1.6, y + 1, c.pos.z + 1.6, 9, 0.8, 0.5, 0.25, 0.7] : k === 'radar' ? [c.pos.x, y + 6.6, c.pos.z, 13, 1, 0.3, 0.16, 1.2] : [c.pos.x + 3.4, y + 4.2, c.pos.z - 3.4, 18, 1, 0.78, 0.46, 1.1]; });
+
+export class MissionView {
+  constructor(scene, puff) {
+    this.scene = scene; this.puff = puff; this.used = []; this.pool = { Tank: [], Truck: [] }; for (const k in base) this.pool[k] = []; this.vc = toon({ vertexColors: true, side: THREE.DoubleSide }); this.orange = toon({ color: MINE, side: THREE.DoubleSide }); this.blue = toon({ color: THEIRS, side: THREE.DoubleSide });
+    this.shade = new THREE.MeshBasicMaterial({ color: '#343054', transparent: true, opacity: 0.36, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
+    const paint = new THREE.MeshBasicMaterial({ color: MINE, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 }), blot = this.blot();
+    this.marks = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(blot, paint); m.visible = false; scene.add(m); return m; }); this.mark = 0;
+    const b = join([tint(new THREE.SphereGeometry(0.17, 8, 6).scale(1, 1, 1.9), MINE), box(0.4, 0.02, 0.16, 0, 0, 0.32, PAL.cream), box(0.02, 0.4, 0.16, 0, 0, 0.32, PAL.cream)]);
+    this.bombs = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(b, this.vc); m.visible = false; scene.add(m); return m; });
+  }
+  blot() { const s = new THREE.Shape(), n = 22; for (let i = 0; i <= n; i++) { const a = i / n * 6.2832, r = i % 2 ? 1 : 0.62 + (i * 7 % 5) * 0.05; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(r, 0); } return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2); }
+  make(name) {
+    if (base[name]) { const [h, t] = (this.built ??= {})[name] ??= base[name](), root = new THREE.Group(), hull = new THREE.Mesh(h, this.vc), turret = t ? new THREE.Mesh(t, this.vc) : null; root.add(hull); if (t) root.add(turret); const w = { Launcher: [3.2, 4.8], 'Fuel tank': [6.4, 6.2], Radar: [6, 5.2] }[name]; if (w) root.add(new THREE.Mesh(new THREE.PlaneGeometry(...w).rotateX(-Math.PI / 2).translate(0.6, 0.06, -0.5), this.shade)); return { root, hull, turret, name, still: true }; }
+    this.geo ??= shapes(); const root = new THREE.Group(), tank = name === 'Tank', hull = new THREE.Mesh(tank ? this.geo.hull : this.geo.truck, this.vc), turret = tank ? new THREE.Mesh(this.geo.turret, this.vc) : null;
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(tank ? 2.9 : 2.3, 4.1).rotateX(-Math.PI / 2).translate(0.35, 0.03, -0.3), this.shade); root.add(hull, sh); if (turret) root.add(turret); return { root, hull, turret, name };
+  }
+  dress(c) { const m = this.pool[c.spec.name].pop() || this.make(c.spec.name); m.hull.material = this.vc; if (m.turret) m.turret.material = this.vc; c.model = m; this.used.push(m); this.scene.add(m.root); }
+  clear() { for (const m of this.used) { this.scene.remove(m.root); this.pool[m.name].push(m); } this.used = []; for (const m of [...this.marks, ...this.bombs]) m.visible = false; }
+  burst(p, c, n, size, speed, lift = 0) { for (let i = 0; i < n; i++) this.puff(p, v.set((Math.random() - 0.5) * speed, Math.random() * lift + (Math.random() - 0.3) * speed * 0.4, (Math.random() - 0.5) * speed), size * (0.6 + Math.random() * 0.8), size * 1.3, 0.6 + Math.random() * 0.9, ...c, 0.85); }
+  event(e, x) {
+    if (e === 'blast') { const m = this.marks[this.mark++ % this.marks.length]; m.position.copy(x.pos).y += 0.05; m.rotation.y = Math.random() * 6; m.scale.setScalar(4.5 + Math.random() * 1.5); m.visible = true; this.burst(x.pos, [0.88, 0.34, 0.16], 60, 1.1, 20, 13); }
+    else if (e === 'out' && x.craft.ground) { const m = x.craft.model; if (m) { m.hull.material = x.craft.foe ? this.orange : this.blue; if (m.turret) m.turret.material = this.orange; } this.burst(x.craft.pos, x.craft.foe ? [0.88, 0.34, 0.16] : [0.17, 0.56, 0.71], 34, 0.9, 11, 7); }
+  }
+  update(fight, dt, eye) {
+    for (const c of [...fight.ground, ...fight.friends]) {
+      if (!c.model) this.dress(c); const r = c.model.root; r.position.set(c.pos.x, c.pos.y - c.tall, c.pos.z); r.rotation.y = -(c.yaw || 0); r.scale.setScalar(c.model.still ? clamp(c.pos.distanceTo(eye) / 110, 1, 1.45) : clamp(c.pos.distanceTo(eye) / 55, 1, 1.7)); if (c.model.turret) c.model.turret.rotation.y = -((c.aim || 0) - (c.yaw || 0));
+      if (dt && c.foe && !c.out && c.vel.lengthSq() > 0.1 && Math.random() < 0.12) this.puff(v.set(c.pos.x - Math.sin(c.yaw) * 1.6, r.position.y + 0.3, c.pos.z + Math.cos(c.yaw) * 1.6).clone(), v.set(0, 0.5, 0), 0.35, 0.7, 1.1, 0.72, 0.62, 0.42, 0.4);
+    }
+    this.bombs.forEach((m, i) => { const b = fight.bombs[i]; m.visible = !!b; if (!b) return; m.position.copy(b.pos); m.lookAt(v.copy(b.pos).sub(b.vel)); });
+  }
+}

@@ -1,0 +1,141 @@
+<title>RC flight sim</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A 3D radio-control model aircraft simulator played in the browser with an Xbox controller or keyboard. The player flies a trainer, aerobat, sailplane or jet from a grass club field, seen from the pilot's position on the ground, and can race through rings, pop balloons, practise spot landings, fight a paintball dogfight against computer opponents, race a 4x4, sports car, buggy or drift car on five tracks, or fly missions built around one aircraft. Also: RC plane game, flight simulator, model airplane, gamepad.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light;--ink:#26393b;--paper:#f8efdc;--red:#c04a1e;--line:#e0d1b2;--dim:#5b6660;--cond:"Barlow Condensed","Avenir Next Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#f1dcb8;color:var(--ink);font:500 16px/1.4 Barlow,"Avenir Next",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#menu{position:fixed;inset:0;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;align-content:safe center;overflow:auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+.card{background:var(--paper);border-radius:6px;box-shadow:0 18px 50px rgba(70,46,30,.28);width:min(400px,100%)}
+#panel{overflow:hidden}
+#panel header{background:#2f5658;color:#fff;padding:16px 20px 14px}
+h1{font:700 40px/1 var(--cond);margin:0}
+#status{margin:6px 0 0;font-size:15px;font-weight:600;color:#fff}
+.plane{padding:14px 20px 12px;border-bottom:1px solid var(--line)}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -10px}
+.pick h2{font:700 30px/1.05 var(--cond);margin:0;text-align:center}
+.plane p{margin:6px 0 10px;color:var(--dim);font-size:15px;min-height:4.2em}
+.step{width:44px;height:44px;border-radius:4px;flex:none;display:grid;place-items:center}
+.step:hover{background:rgba(20,32,43,.09)}
+.step svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.stat{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:10px;font-size:14px;line-height:20px}
+.stat i{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;height:7px}
+.stat b{background:var(--line)}.stat b.on{background:var(--ink)}
+.row{display:grid;grid-template-columns:1fr auto;align-items:center;padding:0 10px 0 20px;border-bottom:1px solid var(--line);min-height:46px}
+.row.sel,.plane.sel{background:#ecd9b4}
+.row>span{color:var(--dim)}
+.link{width:100%;text-align:left;padding:6px 20px;gap:12px}
+.link:hover{background:#f1e3c5}.link.sel:hover{background:#ecd9b4}
+.link>span{color:var(--ink);font-weight:600}
+.link small{display:block;font-weight:500;font-size:14px;line-height:1.35;color:var(--dim)}
+.link em{font-style:normal;font-size:15px;color:var(--dim);text-align:right}
+.row .why{grid-column:1/-1;font-size:14px;line-height:1.35;color:var(--dim);padding:0 10px 9px 0;margin-top:-3px}
+.sel .val output,.link.sel em{color:var(--ink)}
+.tight .link{min-height:37px;padding-block:3px}
+.link.wait{background:var(--ink)}.link.wait>span,.link.wait em{color:#fff}
+.brief{padding:14px 20px 12px;border-bottom:1px solid var(--line)}
+.brief h2{font:700 30px/1.05 var(--cond);margin:0 0 6px}
+.brief p{margin:0 0 8px;font-size:15px;color:var(--dim)}
+.brief ul{margin:0;padding:0 0 0 18px;font-size:15px}.brief li{margin:3px 0}
+.brief label{display:block;font-weight:600;margin-bottom:6px}
+.brief input{width:100%;height:46px;padding:0 12px;font:600 18px/1 Barlow,system-ui,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:5px;user-select:text;-webkit-user-select:text}
+#note{margin:0;padding:10px 20px 0;font-size:15px;font-weight:600;color:var(--red)}
+.val{display:grid;grid-template-columns:44px 148px 44px;align-items:center;text-align:center}
+.val output{font-weight:600;font-size:15px;line-height:1.15}
+.acts{display:flex;gap:10px;padding:14px 20px 18px}
+.go{flex:1;min-height:50px;border-radius:5px;background:var(--red);color:#fff;font:700 24px/1 var(--cond)}
+.go:hover{background:#a03c16}
+.alt{min-height:50px;padding:0 16px;border-radius:5px;box-shadow:inset 0 0 0 2px var(--ink);font-weight:600}
+.alt:hover{background:var(--ink);color:#fff}
+.go:focus-visible{outline-color:var(--ink)}
+.go.sel{box-shadow:inset 0 0 0 3px var(--ink),inset 0 0 0 5px var(--paper)}.alt.sel{background:#ecd9b4;color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink)}
+.acts button{height:50px}.acts button:focus-visible{outline-offset:-3px}
+#menu.solo #pad,#menu.results #pad{display:none}
+#menu.results #panel{width:min(600px,100%)}
+.table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.table th{font-weight:500;color:var(--dim);text-align:right;padding:8px 8px 6px;border-bottom:1px solid var(--line)}
+.table td{padding:6px 8px;text-align:right;font-weight:600}
+.table th:nth-child(2),.table td:nth-child(2){text-align:left}
+.table th:first-child,.table td:first-child{padding-left:20px;width:46px}.table th:last-child,.table td:last-child{padding-right:20px}
+.table tr.me td{background:var(--ink);color:#fff}
+@media(max-height:760px){.table{font-size:13px}.table td{padding:1px 8px}.table th{padding:4px 8px 3px}}
+.table i{display:inline-block;width:6px;height:14px;margin-right:9px;vertical-align:-2px;box-shadow:0 0 0 1px rgba(38,57,59,.25)}
+.lead{margin:0;padding:14px 20px 12px;font-size:16px;border-bottom:1px solid var(--line)}
+.lead b{display:block;font:700 32px/1.05 var(--cond)}
+#track{margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+#track canvas{display:block;width:100%;height:170px;margin:4px 0 8px}
+#track dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:8px 0 0;font-size:15px}#track dt{color:var(--dim)}#track dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+#hud.race>:is(#task,#tags,#nums,#tx,#inset,#arms,#arrow){display:none}
+#hud.race #toast{top:max(44px,8%);left:264px;right:264px;width:fit-content;margin:0 auto;padding:5px 18px 8px;border-radius:6px;background:rgba(20,30,36,.62)}#hud.race #warn{bottom:auto;top:22%}
+#home{position:fixed;inset:0 auto 0 0;width:clamp(330px,32vw,420px);background:var(--paper);box-shadow:4px 0 20px rgba(38,44,52,.2);display:flex;flex-direction:column;overflow:auto;padding:max(52px,8vh) 0 22px env(safe-area-inset-left,0px)}
+#home h1{font-size:clamp(56px,6vw,78px);line-height:.88;letter-spacing:-.01em;margin:0 32px;color:#2f5658;text-wrap:balance}
+#homelist{margin:max(26px,6vh) 0 0}
+#homelist button{display:block;width:100%;text-align:left;padding:9px 32px;font:700 32px/1.12 var(--cond)}
+#homelist button.sel{background:var(--red);color:#fff}
+#homelist button:focus-visible{outline-offset:-5px;outline-color:var(--ink)}
+#homehint{margin:18px 32px 0;min-height:4.2em;font-size:16px}
+#homestatus{margin:auto 32px 0;padding-top:16px;font-size:14px;font-weight:600;color:var(--dim)}
+#pad{padding:16px 20px 14px}
+#pad h2{font:700 24px/1 var(--cond);margin:0 0 4px}
+#pad svg{display:block;width:min(270px,100%);margin:0 auto 8px}
+#pad p{margin:0;color:var(--dim);font-size:14px}
+.map{display:grid;grid-template-columns:auto 1fr;gap:0 12px;font-size:14px;line-height:1.3}
+.map>div{display:grid;grid-template-columns:subgrid;grid-column:1/-1;padding:3.5px 6px;border-radius:3px}
+.map>div.on{background:var(--ink);color:#fff}
+.map b{font-weight:600}
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 1px 3px rgba(38,44,52,.85),0 0 12px rgba(38,44,52,.35);padding:max(14px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+#task{position:absolute;font:700 30px/1.05 var(--cond)}
+#task small{display:block;font:600 15px/1.3 Barlow,system-ui,sans-serif}
+#tags{position:absolute;right:max(16px,env(safe-area-inset-right,0px));text-align:right;font-weight:600;font-size:15px;line-height:1.35}
+#toast{position:absolute;left:16px;right:16px;top:19%;text-align:center;font:700 clamp(28px,4.4vw,46px)/1.05 var(--cond);transition:opacity .25s}
+#toast small{display:block;font:600 17px/1.4 Barlow,system-ui,sans-serif}
+#nums{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom,0px));display:flex;justify-content:center;gap:30px;text-align:center}
+#nums div{min-width:76px}
+#nums b{display:block;font:700 44px/.95 var(--cond);font-variant-numeric:tabular-nums}
+#nums span{font-weight:600;font-size:14px}
+#tx{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));display:flex;gap:10px}
+#tx canvas{width:176px;height:84px}
+#inset{position:absolute;right:16px;bottom:16px;border:2px solid #fff;border-radius:4px;box-shadow:0 4px 18px rgba(38,44,52,.4)}
+#arrow{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px;fill:var(--red);stroke:#fff;stroke-width:2.5;stroke-linejoin:round}
+#aim{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#arms{position:absolute;right:16px;bottom:16px;width:218px;font-weight:600;font-size:16px;line-height:1.25}
+#arms{background:rgba(16,28,38,.5);border-radius:6px;padding:5px 5px 10px}
+#hud.war #toast{top:7%;font-size:clamp(24px,3vw,34px)}#hud.war #toast.alert{width:fit-content;margin:0 auto;padding:7px 22px 9px;border-radius:6px;background:var(--red);font-size:clamp(28px,3.6vw,42px)}
+#arms.up{bottom:calc(min(290px,40vw)/1.5 + 32px)}
+#arms div{display:flex;justify-content:space-between;padding:5px 10px;border-radius:4px}
+#arms div.on{background:#fff;color:var(--ink);text-shadow:none}
+#arms div.low{color:#ffd98a}#arms div.on.low{color:var(--red)}
+#arms i{display:block;height:8px;margin:4px 10px 0;background:rgba(16,28,38,.55);border-radius:2px;overflow:hidden}
+#arms i b{display:block;height:100%;background:#fff}
+#warn{position:absolute;left:0;right:0;bottom:104px;display:flex;justify-content:center}
+#warn b{padding:7px 16px;border-radius:4px;font:700 25px/1.1 var(--cond);text-shadow:none;background:#ffd98a;color:var(--ink)}
+#warn b.hot{background:var(--red);color:#fff}
+#nvtag{position:absolute;left:0;right:0;top:max(14px,env(safe-area-inset-top,0px));text-align:center;font:600 13px/1 Barlow,system-ui,sans-serif;color:#a9ffb4;display:none}
+#hud.nv{color:#f2fff2;text-shadow:0 0 3px #03150a,0 1px 3px #03150a,0 0 10px rgba(3,21,10,.75)}#hud.nv #nvtag{display:block}
+#hud.nv #arms{background:rgba(3,21,10,.72)}#hud.nv #inset{border-color:#a9ffb4}
+#boot{position:fixed;inset:0;display:grid;place-items:center;font:700 34px/1 var(--cond);background:#f1dcb8;color:#26393b;text-align:center;padding:20px}
+@media(max-width:860px){#menu{justify-content:center;align-content:flex-start}#tx{display:none}#arms{width:170px;font-size:14px}#nums{justify-content:flex-start;left:16px;gap:16px}#nums b{font-size:34px}#nums div{min-width:58px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+<canvas id="view" tabindex="-1" aria-label="3D view of the flying field"></canvas>
+<div id="hud" hidden>
+  <canvas id="aim" aria-hidden="true"></canvas>
+  <div id="task"></div><div id="tags"></div><div id="toast" role="status"></div>
+  <div id="tx"><canvas id="sticks" width="352" height="168"></canvas></div>
+  <div id="nums"><div><b id="spd">0</b><span id="spdu">km/h</span></div><div><b id="alt">0</b><span id="altu">m high</span></div><div><b id="thr">0</b><span>% throttle</span></div></div>
+  <div id="nvtag">Night vision</div>
+  <div id="warn" role="alert" hidden><b></b></div>
+  <div id="arms" hidden><div id="aGun"><span>Paintball gun</span><span id="nGun"></span></div><div id="aMis"><span id="tMis">Paint missiles</span><span id="nMis"></span></div><div id="aBom" hidden><span>Paint bombs</span><span id="nBom"></span></div><div id="aFla"><span>Flares</span><span id="nFla"></span></div><div><span>Clean paintwork</span><span id="nHp"></span></div><i><b id="bHp"></b></i></div>
+  <div id="inset"></div><svg id="arrow" viewBox="-22 -22 44 44" hidden><path d="M16 0-10-12-4 0-10 12Z"/></svg>
+</div>
+<nav id="home" aria-label="Start menu" hidden><h1>RC Flight Sim</h1><div id="homelist"></div><p id="homehint" role="status"></p><p id="homestatus"></p></nav>
+<div id="menu" hidden>
+  <section class="card" id="panel"><header><h1 id="title"></h1><p id="status"></p></header><div id="rows"></div><div class="acts" id="acts"></div></section>
+  <section class="card" id="pad"><div id="track" hidden><h2 id="trackname"></h2><canvas id="trackmap" aria-hidden="true"></canvas><p id="trackblurb"></p><dl id="trackfacts"></dl></div><h2 id="maphead">Controls</h2><svg viewBox="0 0 270 176" aria-hidden="true" id="padsvg"></svg><div class="map" id="map"></div></section>
+</div>
+<div id="boot">Mowing the runway…</div>

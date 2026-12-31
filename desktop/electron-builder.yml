@@ -1,0 +1,30 @@
+# Packaging for RC Flight Sim for Mac:
+# `npm run dist` → dist/RC Flight Sim-<version>-arm64.dmg
+appId: com.khkstudios.rcflightsim.mac
+productName: RC Flight Sim
+copyright: KHK Studios
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+mac:
+  target:
+    - target: dmg
+      arch: arm64
+  category: public.app-category.simulation-games
+  icon: build/icon.icns
+  # Ad-hoc signature: enough for Apple Silicon to run it. On other Macs the first launch has to be
+  # allowed in System Settings. A Developer ID and notarization would remove that step.
+  identity: '-'
+  hardenedRuntime: false
+  minimumSystemVersion: '13.0'
+dmg:
+  title: RC Flight Sim
+  icon: build/icon.icns
+  contents:
+    - { x: 150, y: 190, type: file }
+    - { x: 390, y: 190, type: link, path: /Applications }
+  window: { width: 540, height: 380 }
+electronLanguages: [en, en_GB]

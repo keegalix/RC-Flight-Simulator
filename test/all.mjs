@@ -1,0 +1,5 @@
+// Runs every test file at the same time and shows the full output of any that fail. `npm test`
+import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os';
+const dir = new URL('.', import.meta.url).pathname.replace(/%20/g, ' '), list = fs.readdirSync(dir).filter(f => f.endsWith('.mjs') && f !== 'all.mjs'), left = [...list], most = Math.max(2, os.cpus().length - 2); let bad = 0;
+const next = () => { const f = left.shift(); if (!f) return; const t = Date.now(); return new Promise(done => { let out = ''; const p = spawn(process.execPath, [dir + f]); p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; }); p.on('close', code => { const n = (out.match(/^\s*ok /gm) || []).length; console.log(`${code ? 'FAIL' : 'ok  '} ${f.padEnd(15)} ${String(n).padStart(4)} checks, ${((Date.now() - t) / 1000).toFixed(1)} s`); if (code) { bad++; console.log(out); } done(next()); }); }); };
+await Promise.all(Array.from({ length: most }, next)); console.log(bad ? `\n${bad} of ${list.length} failed` : '\nall good'); process.exit(bad ? 1 : 0);
